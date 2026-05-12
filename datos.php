@@ -5,7 +5,7 @@ header('Access-Control-Allow-Methods: GET, POST, PUT, DELETE, OPTIONS');
 if ($_SERVER['REQUEST_METHOD'] === 'OPTIONS') { http_response_code(204); exit; }
 
 define('IMG_DIR', __DIR__ . '/img/');
-if (!is_dir(IMG_DIR)) mkdir(IMG_DIR, 0777, true);
+if (!is_dir(IMG_DIR)) mkdir(IMG_DIR, 0755, true);
 
 $db     = DB::conectar();
 $method = $_SERVER['REQUEST_METHOD'];
@@ -36,7 +36,7 @@ if ($method === 'GET') {
         echo json_encode($row); exit;
     }
 
-    // Siguiente orden disponible
+    // Siguiente orden disponible (solo informativo para mostrar en el modal)
     if (isset($_GET['siguiente_orden'])) {
         $stmt = $db->query("SELECT COALESCE(MAX(orden), 0) + 1 AS siguiente FROM imagenes");
         echo json_encode(['siguiente' => (int)$stmt->fetch()['siguiente']]);
@@ -73,39 +73,17 @@ if ($method === 'POST') {
         exit;
     }
 
+    // ── Orden automático garantizado único ──────────────────
     $stmtOrden = $db->query("SELECT COALESCE(MAX(orden), 0) + 1 AS siguiente FROM imagenes");
     $orden     = (int)$stmtOrden->fetch()['siguiente'];
 
     $url_imagen = '';
     if ($esForm && isset($_FILES['archivo']) && $_FILES['archivo']['error'] === UPLOAD_ERR_OK) {
-
-        // Asegurar que img/ exista con permisos totales
-        if (!is_dir(IMG_DIR)) {
-            mkdir(IMG_DIR, 0777, true);
-        }
-        chmod(IMG_DIR, 0777);
-
-        $resultado = subirArchivo($_FILES['archivo']);
-
-        if ($resultado === false) {
-            // Diagnóstico detallado
-            $diag = [];
-            $diag[] = 'tmp_name: ' . $_FILES['archivo']['tmp_name'];
-            $diag[] = 'tmp existe: ' . (file_exists($_FILES['archivo']['tmp_name']) ? 'sí' : 'NO');
-            $diag[] = 'IMG_DIR: ' . IMG_DIR;
-            $diag[] = 'dir existe: ' . (is_dir(IMG_DIR) ? 'sí' : 'NO');
-            $diag[] = 'dir writable: ' . (is_writable(IMG_DIR) ? 'sí' : 'NO');
-            $diag[] = 'size: ' . $_FILES['archivo']['size'];
-            echo json_encode([
-                'exito'   => false,
-                'mensaje' => 'No se pudo guardar el archivo en el servidor.',
-                'detalle' => implode(' | ', $diag)
-            ]);
+        $url_imagen = subirArchivo($_FILES['archivo']);
+        if (!$url_imagen) {
+            echo json_encode(['exito'=>false,'mensaje'=>'Archivo no válido. Solo JPG/PNG/GIF/WEBP, máx 5 MB.']);
             exit;
         }
-
-        $url_imagen = $resultado;
-
     } else {
         $url_imagen = $url_ext;
     }
@@ -147,9 +125,11 @@ if ($method === 'PUT') {
 
     if (!$id) { http_response_code(422); echo json_encode(['exito'=>false,'mensaje'=>'ID requerido']); exit; }
 
+    // Verificar que el orden no esté en uso por otra imagen
     $chk = $db->prepare("SELECT id FROM imagenes WHERE orden = :o AND id != :id LIMIT 1");
     $chk->execute([':o'=>$orden,':id'=>$id]);
     if ($chk->fetch()) {
+        // Si está duplicado, asignar el siguiente disponible
         $stmtOrden = $db->query("SELECT COALESCE(MAX(orden), 0) + 1 AS siguiente FROM imagenes");
         $orden     = (int)$stmtOrden->fetch()['siguiente'];
     }
@@ -161,7 +141,8 @@ if ($method === 'PUT') {
     $url_imagen = $actual['url_imagen'];
     if ($esForm && isset($_FILES['archivo']) && $_FILES['archivo']['error'] === UPLOAD_ERR_OK) {
         $nueva = subirArchivo($_FILES['archivo']);
-        if ($nueva) { borrarLocal($actual['url_imagen']); $url_imagen = $nueva; }
+        if (!$nueva) { echo json_encode(['exito'=>false,'mensaje'=>'Archivo no válido.']); exit; }
+        borrarLocal($actual['url_imagen']); $url_imagen = $nueva;
     } elseif (!empty($url_ext) && $url_ext !== $actual['url_imagen']) {
         borrarLocal($actual['url_imagen']); $url_imagen = $url_ext;
     }
@@ -191,40 +172,16 @@ echo json_encode(['exito'=>false,'mensaje'=>'Método no permitido']);
 
 // ── Helpers ───────────────────────────────────────────────────
 function subirArchivo(array $file): string|false {
-    if ($file['error'] !== UPLOAD_ERR_OK || $file['size'] === 0) return false;
-
-    // Crear carpeta img/ si no existe (permisos 777)
-    if (!is_dir(IMG_DIR)) {
-        if (!mkdir(IMG_DIR, 0777, true)) {
-            echo json_encode(['exito'=>false,'mensaje'=>'No se pudo crear la carpeta img/. Créala manualmente con permisos 777.']);
-            exit;
-        }
-    }
-
-    // Verificar permisos de escritura
-    if (!is_writable(IMG_DIR)) {
-        echo json_encode(['exito'=>false,'mensaje'=>'La carpeta img/ no tiene permisos de escritura. Cambia sus permisos a 777 en tu servidor/XAMPP.']);
-        exit;
-    }
-
-    // Verificar que el tmp_name existe
-    if (!file_exists($file['tmp_name'])) {
-        echo json_encode(['exito'=>false,'mensaje'=>'Archivo temporal no encontrado: '.$file['tmp_name']]);
-        exit;
-    }
-
-    $ext_orig = strtolower(pathinfo($file['name'], PATHINFO_EXTENSION));
-    $ext      = $ext_orig ?: 'bin';
-    $nombre   = uniqid('img_', true) . '.' . $ext;
-    $destino  = IMG_DIR . $nombre;
-
-    if (!move_uploaded_file($file['tmp_name'], $destino)) {
-        echo json_encode(['exito'=>false,'mensaje'=>'Error al mover el archivo. Destino: '.$destino.' | Carpeta escribible: '.(is_writable(IMG_DIR)?'sí':'NO')]);
-        exit;
-    }
-
-    @chmod($destino, 0644);
-    return 'img/' . $nombre;
+    $ok   = ['image/jpeg','image/png','image/gif','image/webp'];
+    $mime = (new finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']);
+    if (!in_array($mime,$ok,true) || $file['size'] > 5*1024*1024) return false;
+    $ext  = ['image/jpeg'=>'jpg','image/png'=>'png','image/gif'=>'gif','image/webp'=>'webp'][$mime] ?? false;
+    if (!$ext) return false;
+    $nombre  = uniqid('img_',true).'.'.$ext;
+    $destino = IMG_DIR.$nombre;
+    if (!move_uploaded_file($file['tmp_name'],$destino)) return false;
+    chmod($destino,0644);
+    return 'img/'.$nombre;
 }
 
 function borrarLocal(string $url): void {

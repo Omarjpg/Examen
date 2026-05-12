@@ -8,35 +8,40 @@
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-<div class="login-wrapper">
+<div style="display:grid; grid-template-columns:1fr 1fr; min-height:100vh;">
     <!-- Panel visual izquierdo -->
-    <div class="login-visual">
-        <div class="login-visual-inner">
-            <div class="login-visual-eyebrow">Únete ahora</div>
-            <div class="login-visual-heading">Proyecto<em>Carrusel</em></div>
-            <div class="login-visual-tag">Crea tu cuenta y comienza a gestionar</div>
+    <div style="background:#1a2e4a; position:relative; overflow:hidden; display:flex; align-items:flex-end; padding:3.5rem;">
+        <div style="position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.03) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.03) 1px,transparent 1px);background-size:56px 56px;"></div>
+        <div style="position:absolute;top:-60px;right:-60px;width:340px;height:340px;border-radius:50%;border:60px solid rgba(184,151,62,.12);"></div>
+        <div style="position:relative;z-index:2;">
+            <div style="width:40px;height:2px;background:#b8973e;margin-bottom:1.5rem;"></div>
+            <div style="font-family:'DM Sans',sans-serif;font-size:.65rem;font-weight:600;letter-spacing:4px;text-transform:uppercase;color:#b8973e;margin-bottom:1.25rem;">Únete ahora</div>
+            <div style="font-family:'Playfair Display',serif;font-size:clamp(2.8rem,4vw,4.5rem);font-weight:700;line-height:1;color:rgba(255,255,255,.9);">Proyecto<em style="font-style:italic;color:#b8973e;">Carrusel</em></div>
+            <div style="margin-top:1.75rem;display:inline-block;padding:.45rem 1rem;border:1px solid rgba(255,255,255,.2);border-radius:4px;font-size:.75rem;color:rgba(255,255,255,.55);letter-spacing:.8px;">Crea tu cuenta y comienza a gestionar</div>
         </div>
     </div>
     <!-- Panel derecho -->
-    <div class="login-card-wrapper">
-        <div class="login-card">
+    <div style="background:#fff;display:flex;align-items:center;justify-content:center;padding:2rem;border-left:1px solid rgba(0,0,0,.09);">
+        <div style="width:100%;max-width:400px;">
             <div class="login-logo">Proyecto<span>Carrusel</span></div>
             <p class="login-subtitle">Crea tu cuenta nueva</p>
             <div id="regMsg" class="login-error" style="display:none;"></div>
-            <div class="form-group">
+            <div class="mb-3">
                 <label class="form-label">Nombre completo</label>
                 <input type="text" id="nombre" class="form-control" placeholder="Tu nombre">
             </div>
-            <div class="form-group">
+            <div class="mb-3">
                 <label class="form-label">Correo electrónico</label>
                 <input type="email" id="email" class="form-control" placeholder="correo@ejemplo.com">
             </div>
-            <div class="form-group" style="margin-bottom:1.75rem;">
+            <div class="mb-4">
                 <label class="form-label">Contraseña (mín. 6 caracteres)</label>
                 <input type="password" id="password" class="form-control" placeholder="••••••">
             </div>
             <button id="btnReg" class="btn-login">Crear cuenta</button>
-            <a href="login.html" class="link-back">¿Ya tienes cuenta? Inicia sesión</a>
+            <div class="text-center mt-3">
+                <a href="login.html" class="link-back">¿Ya tienes cuenta? Inicia sesión</a>
+            </div>
         </div>
     </div>
 </div>

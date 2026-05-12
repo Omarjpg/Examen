@@ -205,7 +205,7 @@ function abrirModal(datos) {
                                    value="${datos ? escHtml(datos.url_imagen) : ''}">
                         </div>
                         <div id="panelLocal" style="display:none;">
-                            <input type="file" id="mArchivo"
+                            <input type="file" id="mArchivo" accept="image/*"
                                    style="position:fixed;top:-9999px;left:-9999px;opacity:0;width:1px;height:1px;">
                             <div class="file-drop-zone" id="dropZone">
                                 <p>📁 Arrastra o selecciona un archivo</p>
@@ -346,27 +346,14 @@ function guardarImagen() {
         processData: false,
         contentType: false,
         success: function (d) {
-            if (d.exito) {
-                $('#modalImagen').remove();
-                $(document).off('.modal');
-                notif(d.mensaje, 'success');
-                cargarTabla();
-                cargarImagenes();
-            } else {
-                // Mostrar mensaje + detalle de diagnóstico si existe
-                const msg = d.detalle ? d.mensaje + '<br><small style="opacity:.8">' + d.detalle + '</small>' : d.mensaje;
-                notif(msg, 'error');
-                $btn.prop('disabled', false).text(editandoId ? 'Guardar cambios' : 'Crear imagen');
-            }
+            $('#modalImagen').remove();
+            $(document).off('.modal');
+            notif(d.mensaje, d.exito ? 'success' : 'error');
+            if (d.exito) { cargarTabla(); cargarImagenes(); }
         },
         error: function (xhr) {
-            let msg = 'Error de servidor: ' + xhr.status;
-            try {
-                const j = JSON.parse(xhr.responseText);
-                if (j.mensaje) msg = j.mensaje;
-                if (j.detalle) msg += '<br><small style="opacity:.8">' + j.detalle + '</small>';
-            } catch(e) {}
-            notif(msg, 'error');
+            console.error('Error servidor:', xhr.responseText);
+            notif('Error de servidor: ' + xhr.status, 'error');
             $btn.prop('disabled', false).text(editandoId ? 'Guardar cambios' : 'Crear imagen');
         }
     });
@@ -378,8 +365,8 @@ function notif(msg, tipo) {
     const cls = tipo === 'success'
         ? 'admin-notif admin-notif--success'
         : 'admin-notif admin-notif--error';
-    $('#adminNotif').html(`<div class="${cls}">${msg}</div>`);
-    setTimeout(() => $('#adminNotif').empty(), 8000);
+    $('#adminNotif').html(`<div class="${cls}">${escHtml(msg)}</div>`);
+    setTimeout(() => $('#adminNotif').empty(), 4000);
 }
 
 function escHtml(str) {

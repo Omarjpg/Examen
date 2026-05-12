@@ -5,7 +5,7 @@ define('DB_DRIVER', 'mysql');
 define('DB_HOST', 'localhost');
 define('DB_PORT', DB_DRIVER === 'pgsql' ? '5432' : '3306');
 define('DB_USER', 'vmillan');
-define('DB_PASS', '2504990801');
+define('DB_PASS', '2504990901');
 define('DB_NAME', 'vmillan_db');
 class DB {
     private static ?PDO $instance = null;
